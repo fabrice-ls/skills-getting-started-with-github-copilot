@@ -140,19 +140,20 @@ def test_signup_is_isolated_between_tests(client):
     assert response.json()[activity_name]["participants"] == expected_seed_participants
 
 
-def test_signup_duplicate_email_is_currently_allowed(client):
+def test_signup_duplicate_email_returns_400(client):
     # Arrange
-    # Documents current behavior: the API does not reject duplicate signups.
     activity_name = "Chess Club"
     email = "michael@mergington.edu"
-    assert email in activities[activity_name]["participants"]
+    participants_before = list(activities[activity_name]["participants"])
+    assert email in participants_before
 
     # Act
     response = client.post(f"/activities/{activity_name}/signup", params={"email": email})
 
     # Assert
-    assert response.status_code == 200
-    assert activities[activity_name]["participants"].count(email) == 2
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Student is already signed up for this activity"}
+    assert activities[activity_name]["participants"] == participants_before
 
 
 def test_signup_beyond_max_participants_is_currently_allowed(client):
@@ -171,3 +172,46 @@ def test_signup_beyond_max_participants_is_currently_allowed(client):
     # Assert
     assert response.status_code == 200
     assert len(activity["participants"]) == activity["max_participants"] + 1
+
+
+def test_unregister_removes_participant_and_returns_message(client):
+    # Arrange
+    activity_name = "Chess Club"
+    email = "michael@mergington.edu"
+    assert email in activities[activity_name]["participants"]
+
+    # Act
+    response = client.delete(f"/activities/{activity_name}/signup", params={"email": email})
+
+    # Assert
+    assert response.status_code == 200
+    assert response.json() == {"message": f"Unregistered {email} from {activity_name}"}
+    assert email not in activities[activity_name]["participants"]
+
+
+def test_unregister_unknown_activity_returns_404(client):
+    # Arrange
+    activity_name = "Underwater Basket Weaving"
+    email = "student@mergington.edu"
+
+    # Act
+    response = client.delete(f"/activities/{activity_name}/signup", params={"email": email})
+
+    # Assert
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Activity not found"}
+
+
+def test_unregister_email_not_signed_up_returns_404(client):
+    # Arrange
+    activity_name = "Chess Club"
+    email = "nobody@mergington.edu"
+    participants_before = list(activities[activity_name]["participants"])
+
+    # Act
+    response = client.delete(f"/activities/{activity_name}/signup", params={"email": email})
+
+    # Assert
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Student is not signed up for this activity"}
+    assert activities[activity_name]["participants"] == participants_before
