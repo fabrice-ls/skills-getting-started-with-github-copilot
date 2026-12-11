@@ -25,6 +25,17 @@ A super simple FastAPI application that allows students to view and sign up for 
    - API documentation: http://localhost:8000/docs
    - Alternative documentation: http://localhost:8000/redoc
 
+## Running Tests
+
+Tests live in the top-level `tests/` directory and use `pytest` with FastAPI's `TestClient`. Each test follows the Arrange-Act-Assert pattern.
+
+From the repository root:
+
+```
+pip install -r requirements.txt
+pytest
+```
+
 ## API Endpoints
 
 | Method | Endpoint                                                          | Description                                                         |
